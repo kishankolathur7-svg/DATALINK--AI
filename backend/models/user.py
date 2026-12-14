@@ -1,37 +1,59 @@
+from contextlib import closing
+
 from werkzeug.security import generate_password_hash
+
+from database import get_db_connection
 
 
 def create_user(name, email, password):
-
-    from database import get_db_connection
 
     password_hash = generate_password_hash(
         password
     )
 
-    connection = get_db_connection()
+    with closing(get_db_connection()) as connection:
 
-    cursor = connection.execute(
-        """
-        INSERT INTO users
-        (
-            name,
-            email,
-            password_hash
+        cursor = connection.execute(
+            """
+            INSERT INTO users
+            (name, email, password_hash)
+            VALUES (?, ?, ?)
+            """,
+            (
+                name,
+                email,
+                password_hash
+            )
         )
-        VALUES (?, ?, ?)
-        """,
-        (
-            name,
-            email,
-            password_hash
-        )
-    )
 
-    connection.commit()
+        connection.commit()
 
-    user_id = cursor.lastrowid
+        return cursor.lastrowid
 
-    connection.close()
 
-    return user_id
+def get_user_by_email(email):
+
+    with closing(get_db_connection()) as connection:
+
+        return connection.execute(
+            """
+            SELECT id, name, email, password_hash
+            FROM users
+            WHERE email = ?
+            """,
+            (email,)
+        ).fetchone()
+
+
+def get_user_by_id(user_id):
+
+    with closing(get_db_connection()) as connection:
+
+        return connection.execute(
+            """
+            SELECT id, name, email
+            FROM users
+            WHERE id = ?
+            """,
+            (user_id,)
+        ).fetchone()
