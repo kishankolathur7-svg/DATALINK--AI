@@ -1,6 +1,63 @@
-.env
+# Python virtual environments
 .venv/
+venv/
+env/
+
+# Python cache files
 __pycache__/
 *.pyc
-uploads/*
-cleaned/*
+*.pyo
+*.pyd
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# User datasets
+uploads/
+cleaned/
+exports/
+
+# Machine learning artifacts
+artifacts/
+checkpoints/
+saved_models/
+*.pkl
+*.joblib
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Application logs
+*.log
+logs/
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.save
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
