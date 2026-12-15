@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Dataset Intelligence | Data Link AI</title>
+
+    <link rel="stylesheet"
+          href="/css/intelligence.css">
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>Data Link AI</h1>
+            <p>Dataset Intelligence</p>
+        </div>
+
+        <a href="/dashboard.html">
+            Back to dashboard
+        </a>
+    </header>
+
+    <main>
+
+        <section class="controls">
+
+            <label for="dataset">
+                Select dataset
+            </label>
+
+            <select id="dataset"></select>
+
+            <label for="target">
+                Prediction target (optional)
+            </label>
+
+            <select id="target">
+                <option value="">No target selected</option>
+            </select>
+
+            <button id="analyze" disabled>
+                Analyze dataset
+            </button>
+
+            <p id="status" role="status">
+                Loading datasets...
+            </p>
+
+        </section>
+
+        <section id="results" hidden>
+
+            <div class="metrics">
+
+                <article>
+                    <p>Quality score</p>
+                    <h2 id="quality">—</h2>
+                </article>
+
+                <article>
+                    <p>Total rows</p>
+                    <h2 id="rows">—</h2>
+                </article>
+
+                <article>
+                    <p>Missing values</p>
+                    <h2 id="missing">—</h2>
+                </article>
+
+                <article>
+                    <p>Potential anomalies</p>
+                    <h2 id="anomalies">—</h2>
+                    <p id="sample-info"></p>
+                </article>
+
+            </div>
+
+            <section class="panel">
+
+                <h2>Detected schema</h2>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Stored type</th>
+                                <th>Semantic type</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="schema"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <section class="panel">
+
+                <h2>Statistical outliers</h2>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>IQR flags</th>
+                                <th>Z-score flags</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="outliers"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <section class="panel">
+
+                <h2>Feature correlations</h2>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Feature A</th>
+                                <th>Feature B</th>
+                                <th>Correlation</th>
+                                <th>Observations</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="correlations"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+            <section class="panel">
+
+                <h2>Potential data leakage</h2>
+
+                <ul id="leakage"></ul>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <script src="/js/intelligence.js"></script>
+
+</body>
+
+</html>

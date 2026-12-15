@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Intelligent Repair | Data Link AI</title>
+
+    <link rel="stylesheet" href="/css/repair.css">
+
+    <script src="/js/repair.js" defer></script>
+
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="/dashboard.html" class="brand">
+
+            <span class="brand-logo">DL</span>
+
+            Data Link AI <span class="version">2.0</span>
+
+        </a>
+
+        <nav>
+            <a href="/dashboard.html">Dashboard</a>
+            <a href="/intelligence.html">Intelligence</a>
+            <a href="/repair.html" class="active">Repair</a>
+        </nav>
+
+    </header>
+
+    <main class="container">
+
+        <section class="page-header">
+
+            <h1>Intelligent Data Repair</h1>
+
+            <p>
+                Compare machine learning methods, review estimated
+                values and export a repaired copy of your dataset.
+            </p>
+
+        </section>
+
+        <div id="status" class="status" role="status">
+            Loading datasets...
+        </div>
+
+        <section class="card">
+
+            <h2>Select Dataset</h2>
+
+            <label for="dataset-select">
+                Available datasets
+            </label>
+
+            <select id="dataset-select">
+
+                <option value="">
+                    Select a dataset
+                </option>
+
+            </select>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <span>Rows</span>
+                    <strong id="dataset-rows">--</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Columns</span>
+                    <strong id="dataset-columns">--</strong>
+                </div>
+
+                <div class="stat-card">
+                    <span>Missing Values</span>
+                    <strong id="dataset-missing">--</strong>
+                </div>
+
+            </div>
+
+            <h3>Protected columns</h3>
+
+            <p class="muted">
+                Select target, ID or other columns that must
+                not be changed by the repair engine.
+            </p>
+
+            <div id="protected-columns" class="column-list"></div>
+
+            <label class="check-row">
+
+                <input type="checkbox" id="confirm-columns">
+
+                I have reviewed the columns that should be protected.
+
+            </label>
+
+        </section>
+
+        <section class="card">
+
+            <h2>Repair Algorithms</h2>
+
+            <div class="algorithm-grid">
+
+                <article class="algorithm">
+
+                    <h3>Median Imputation</h3>
+
+                    <p>
+                        Replace missing numeric values using
+                        the median of observed values.
+                    </p>
+
+                    <span>Statistical method</span>
+
+                </article>
+
+                <article class="algorithm">
+
+                    <h3>KNN Imputation</h3>
+
+                    <p>
+                        Estimate missing values using similar
+                        observations in the dataset.
+                    </p>
+
+                    <span>Instance-based learning</span>
+
+                </article>
+
+                <article class="algorithm">
+
+                    <h3>Iterative Imputation</h3>
+
+                    <p>
+                        Use relationships between features
+                        to estimate missing values.
+                    </p>
+
+                    <span>Model-based learning</span>
+
+                </article>
+
+            </div>
+
+            <button id="benchmark-btn" disabled>
+                Compare Algorithms
+            </button>
+
+        </section>
+
+        <section class="card" id="benchmark-section" hidden>
+
+            <h2>Benchmark Results</h2>
+
+            <p class="muted">
+                Lower validation error indicates better performance
+                on the artificially hidden values.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Method</th>
+                            <th>Normalized MAE</th>
+                            <th>Normalized RMSE</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="benchmark-results"></tbody>
+
+                </table>
+
+            </div>
+
+            <div id="recommendation" class="recommendation"></div>
+
+        </section>
+
+        <section class="card">
+
+            <h2>Repair Preview</h2>
+
+            <label for="method-select">
+                Select repair method
+            </label>
+
+            <select id="method-select">
+
+                <option value="median">
+                    Median Imputation
+                </option>
+
+                <option value="knn">
+                    KNN Imputation
+                </option>
+
+                <option value="iterative">
+                    Iterative Imputation
+                </option>
+
+            </select>
+
+            <button id="preview-btn" disabled>
+
+                Generate Repair Preview
+
+            </button>
+
+            <div id="preview-section" hidden>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <span>Missing Before</span>
+                        <strong id="missing-before">--</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Missing After</span>
+                        <strong id="missing-after">--</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Repaired Values</span>
+                        <strong id="repaired-values">--</strong>
+                    </div>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Row</th>
+                                <th>Column</th>
+                                <th>Before</th>
+                                <th>After</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="preview-results"></tbody>
+
+                    </table>
+
+                </div>
+
+                <label class="check-row">
+
+                    <input type="checkbox" id="approve-repair">
+
+                    I have reviewed and approved these repair estimates.
+
+                </label>
+
+                <button id="download-btn" disabled>
+
+                    Download Repaired Dataset
+
+                </button>
+
+                <p class="muted">
+
+                    Your original dataset will remain unchanged.
+                    Estimated values should be validated before use.
+
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>
