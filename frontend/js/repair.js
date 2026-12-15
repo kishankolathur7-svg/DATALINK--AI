@@ -62,6 +62,8 @@ function updateControls() {
         !previewToken ||
         !element("approve-repair").checked;
 
+    element("save-btn").disabled = element("download-btn").disabled;
+
     element("approve-repair").disabled = busy;
 
 }
@@ -83,6 +85,7 @@ function invalidatePreview() {
     element("approve-repair").checked = false;
 
     element("preview-section").hidden = true;
+    element("saved-version-link").hidden = true;
 
     updateControls();
 
@@ -228,6 +231,13 @@ async function initialize() {
             select.appendChild(option);
 
         });
+
+        const requested = new URLSearchParams(window.location.search).get("dataset");
+        if (requested && datasets.some(file => String(file.id) === requested)) {
+            select.value = requested;
+            await loadSchema();
+            return;
+        }
 
         if (datasets.length === 0) {
 
@@ -588,11 +598,6 @@ async function generatePreview() {
 
 }
 
-
-// ============================================================
-// DOWNLOAD REPAIRED DATASET
-// ============================================================
-
 async function downloadDataset() {
 
     if (
@@ -711,8 +716,24 @@ async function downloadDataset() {
 
 
 // ============================================================
-// EVENT LISTENERS
-// ============================================================
+async function saveDatasetVersion() {
+    if (!selectedFileId || !previewToken || !element("approve-repair").checked || busy) return;
+    setBusy(true);
+    try {
+        showStatus("Saving repaired dataset version...");
+        const data = await postJSON(`/api/files/${selectedFileId}/repair/save`, {preview_token: previewToken});
+        const id = Number(data.file.id);
+        if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid saved dataset response");
+        const link = element("saved-version-link");
+        link.href = `/intelligence.html?dataset=${encodeURIComponent(id)}`;
+        link.hidden = false;
+        showStatus(`Saved ${data.file.name} as a new version.`, "success");
+    } catch (error) {
+        showStatus(error.message, "error");
+    } finally {
+        setBusy(false);
+    }
+}
 
 element("dataset-select").addEventListener(
 
@@ -775,5 +796,7 @@ element("download-btn").addEventListener(
     downloadDataset
 
 );
+
+element("save-btn").addEventListener("click", saveDatasetVersion);
 
 initialize();

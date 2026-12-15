@@ -9,6 +9,8 @@ body {
     font-family: Inter, Arial, sans-serif;
 }
 
+[hidden] { display: none !important; }
+
 header {
     padding: 20px 6%;
     background: #111827;
@@ -54,18 +56,29 @@ main {
 }
 
 select,
+input,
 button {
     padding: 13px;
     border-radius: 8px;
     font-size: 15px;
+    font-family: inherit;
 }
 
-select {
+select,
+input {
     width: 100%;
     color: #e2e8f0;
     background: #0d1626;
     border: 1px solid #334155;
 }
+
+input[type="number"] { max-width: 12rem; }
+
+label { display: block; margin: 1rem 0 .4rem; font-weight: 600; }
+
+:focus-visible { outline: 3px solid #67e8f9; outline-offset: 3px; }
+
+a:hover { text-decoration: underline; }
 
 button {
     background: #2563eb;
@@ -79,6 +92,14 @@ button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+button:not(:disabled):hover { background: #1d4ed8; }
+
+.panel button { margin: .6rem .4rem .3rem 0; }
+.panel p { line-height: 1.55; }
+.panel a { display: inline-block; margin: .5rem .75rem .5rem 0; }
+
+caption { text-align: left; padding: .8rem 0; font-weight: 600; }
 
 #status {
     color: #93c5fd;
@@ -124,6 +145,8 @@ td {
     padding: 15px;
     text-align: left;
     border-bottom: 1px solid #293548;
+    vertical-align: top;
+    overflow-wrap: anywhere;
 }
 
 th {
@@ -150,4 +173,15 @@ li {
     header {
         flex-wrap: wrap;
     }
+
+    th, td { padding: 10px; }
+    .distribution-row { grid-template-columns: minmax(5rem, 8rem) minmax(0, 1fr) 2.5rem; font-size: .8rem; }
+}
+.distribution-row { display: grid; grid-template-columns: minmax(8rem, 15rem) 1fr 3rem; align-items: center; gap: .75rem; margin: .4rem 0; }
+.distribution-row > span:first-child { overflow-wrap: anywhere; }
+.distribution-track { background: #e6eaf1; border-radius: .25rem; height: 1rem; }
+.distribution-bar { background: #5145cd; border-radius: .25rem; height: 100%; }
+.scatter-wrapper svg { display: block; width: 100%; max-width: 640px; height: auto; border-radius: .4rem; }
+@media (max-width: 480px) {
+    .distribution-row { grid-template-columns: minmax(5rem, 8rem) minmax(0, 1fr) 2.5rem; font-size: .8rem; }
 }

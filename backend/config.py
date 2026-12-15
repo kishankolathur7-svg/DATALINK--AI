@@ -39,6 +39,8 @@ class Config:
         PROJECT_ROOT / "cleaned"
     )
 
+    MODEL_FOLDER = os.getenv("MODEL_FOLDER", str(PROJECT_ROOT / "models" / "trained"))
+
     MAX_FILE_SIZE = 50 * 1024 * 1024
 
     # Allow extra space for multipart upload metadata.

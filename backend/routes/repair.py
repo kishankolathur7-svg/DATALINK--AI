@@ -449,11 +449,7 @@ def preview_repair(file_id):
 # DOWNLOAD APPROVED REPAIR
 # ============================================================
 
-@repair_bp.route(
-    "/<int:file_id>/repair/download",
-    methods=["POST"]
-)
-def download_repair(file_id):
+def recreate_approved_repair(file_id):
 
     user_id = get_authenticated_user()
 
@@ -535,7 +531,18 @@ def download_repair(file_id):
             "Unable to recreate the selected repair"
         )
 
+    return user_id, file, result, approval
+
+
+@repair_bp.route(
+    "/<int:file_id>/repair/download",
+    methods=["POST"]
+)
+def download_repair(file_id):
+
+    _, file, result, approval = recreate_approved_repair(file_id)
     repaired = result["dataframe"]
+    method = approval["method"]
 
     csv_data = repaired.to_csv(
         index=False
@@ -566,3 +573,18 @@ def download_repair(file_id):
     response.headers["Cache-Control"] = "no-store"
 
     return response
+
+
+@repair_bp.route("/<int:file_id>/repair/save", methods=["POST"])
+def save_repair_version(file_id):
+    from routes.files import save_derived_version
+
+    user_id, file, result, approval = recreate_approved_repair(file_id)
+    details = {"operation": "repair_" + approval["method"],
+               "excluded_positions": approval["excluded_positions"],
+               "summary": make_json_safe(result["summary"])}
+    try:
+        version = save_derived_version(file, user_id, result["dataframe"], details)
+    except ValueError as error:
+        raise RepairError(str(error)) from error
+    return jsonify({"success": True, "file": version, "transformation": details}), 201

@@ -48,8 +48,6 @@ document.addEventListener(
 
 function initializeDashboard() {
 
-    setupLogout();
-
     setupUpload();
 
     loadFiles();
@@ -305,6 +303,14 @@ async function loadFiles() {
             data.files || [],
             filesContainer
         );
+        const aiDataset = document.getElementById("ai-file-id");
+        if (aiDataset) {
+            const selected = aiDataset.value;
+            aiDataset.replaceChildren(new Option("Select a dataset", ""), ...data.files.map(file => new Option(file.name, file.id)));
+            aiDataset.value = data.files.some(file => String(file.id) === selected) ? selected : "";
+        }
+        loadDatasetActivity();
+        loadOverview();
 
     } catch (error) {
 
@@ -316,12 +322,51 @@ async function loadFiles() {
         if (filesContainer) {
 
             filesContainer.innerHTML = `
-                <div class="error-message">
+                <tr class="empty-row"><td colspan="4" class="error-message">
                     Could not load uploaded files.
-                </div>
+                </td></tr>
             `;
         }
     }
+}
+
+async function loadDatasetActivity() {
+    const container = document.getElementById("recentActivity");
+    if (!container) return;
+    try {
+        const response = await fetch("/api/files/activity");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Unable to load activity");
+        container.replaceChildren();
+        if (!data.events.length) {
+            container.textContent = "Dataset activity will appear here.";
+            return;
+        }
+        for (const event of data.events) {
+            const item = document.createElement("div");
+            item.className = "activity-item";
+            const content = document.createElement("div");
+            content.className = "activity-item-copy";
+            const title = document.createElement("strong");
+            title.textContent = `${event.action}: ${event.detail || event.original_name}`;
+            const time = document.createElement("small");
+            time.textContent = `${event.created_at} UTC`;
+            content.append(title, time);
+            item.appendChild(content);
+            container.appendChild(item);
+        }
+    } catch (error) { container.textContent = error.message; }
+}
+
+async function loadOverview() {
+    try {
+        const response = await fetch("/api/files/overview");
+        if (!response.ok) throw new Error("Unable to load workspace metrics");
+        const data = await response.json();
+        setText("totalFiles", data.datasets);
+        setText("totalAnalyses", data.experiments);
+        setText("dataProcessed", formatFileSize(data.storage_bytes));
+    } catch (error) { console.error(error); }
 }
 
 
@@ -329,87 +374,89 @@ async function loadFiles() {
 // DISPLAY FILES
 // ============================================================
 
-function displayFiles(
-    files,
-    container
-) {
-
-    if (!container) {
+function displayFiles(files, container) {
+    if (!container) return;
+    if (!files || !files.length) {
+        container.innerHTML = '<tr class="empty-row"><td colspan="4"><div class="empty-state">No datasets uploaded yet.</div></td></tr>';
         return;
     }
+    container.innerHTML = files.map(file => `
+        <tr class="file-item">
+            <td><strong>${escapeHtml(file.name)}</strong><br><small>${formatFileSize(file.size)}</small></td>
+            <td>${escapeHtml(file.type.toUpperCase())}</td>
+            <td>Available</td>
+            <td><div class="file-actions">
+                <a href="/api/files/${file.id}/download">Download</a>
+                <button type="button" onclick="renameDataset(${file.id})">Rename</button>
+                <button type="button" onclick="archiveDataset(${file.id})">Archive</button>
+                <button type="button" onclick="openDatasetIntelligence(${file.id})">Analyze</button>
+            </div></td>
+        </tr>`).join("");
+}
 
-    if (!files || files.length === 0) {
+function openDatasetIntelligence(fileId) {
+    window.location.href = `/intelligence.html?dataset=${encodeURIComponent(fileId)}`;
+}
 
-        container.innerHTML = `
-            <div class="empty-state">
-                No datasets uploaded yet.
-            </div>
-        `;
+async function archiveDataset(fileId) {
+    if (!window.confirm("Archive this dataset? You can restore it later.")) return;
+    try {
+        const response = await fetch(`/api/files/${fileId}/archive`, {method: "POST"});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Unable to archive dataset");
+        await Promise.all([loadFiles(), loadArchivedFiles()]);
+    } catch (error) { window.alert(error.message); }
+}
 
-        return;
-    }
-
-    let html = "";
-
-    files.forEach(
-        function (file) {
-
-            const size =
-                formatFileSize(
-                    file.size
-                );
-
-            html += `
-                <div class="file-item">
-
-                    <div class="file-info">
-
-                        <strong>
-                            ${escapeHtml(
-                                file.name
-                            )}
-                        </strong>
-
-                        <span>
-                            ${escapeHtml(
-                                file.type
-                                    .toUpperCase()
-                            )}
-                            ·
-                            ${size}
-                        </span>
-
-                        ${
-                            file.uploaded_at
-                                ? `
-                                    <small>
-                                        ${escapeHtml(
-                                            file.uploaded_at
-                                        )}
-                                    </small>
-                                  `
-                                : ""
-                        }
-
-                    </div>
-
-                    <div class="file-actions">
-
-                        <button
-                            type="button"
-                            onclick="analyzeFile(${file.id})"
-                        >
-                            Analyze
-                        </button>
-
-                    </div>
-
-                </div>
-            `;
+async function loadArchivedFiles() {
+    const list = document.getElementById("archivedFiles");
+    if (!list) return;
+    try {
+        const response = await fetch("/api/files/archived");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Unable to load archive");
+        list.replaceChildren();
+        if (!data.files.length) {
+            const item = document.createElement("li");
+            item.textContent = "No archived datasets.";
+            list.appendChild(item);
         }
-    );
+        for (const file of data.files) {
+            const item = document.createElement("li");
+            const label = document.createElement("span");
+            label.textContent = `${file.original_name} `;
+            const restore = document.createElement("button");
+            restore.type = "button";
+            restore.textContent = "Restore";
+            restore.addEventListener("click", async () => {
+                try {
+                    const result = await fetch(`/api/files/${file.id}/restore`, {method: "POST"});
+                    const body = await result.json();
+                    if (!result.ok) throw new Error(body.message || "Unable to restore dataset");
+                    await Promise.all([loadFiles(), loadArchivedFiles()]);
+                } catch (error) { window.alert(error.message); }
+            });
+            item.append(label, restore);
+            list.appendChild(item);
+        }
+    } catch (error) { list.textContent = error.message; }
+}
 
-    container.innerHTML = html;
+async function renameDataset(fileId) {
+    const name = window.prompt("Enter a new dataset name");
+    if (name === null) return;
+    try {
+        const response = await fetch(`/api/files/${fileId}/rename`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "Unable to rename dataset");
+        await loadFiles();
+    } catch (error) {
+        window.alert(error.message);
+    }
 }
 
 
@@ -2129,66 +2176,6 @@ function escapeHtml(
 // ============================================================
 
 async function generateAIAnalysis() {
-    const fileIdInput = document.getElementById("ai-file-id");
-    const status = document.getElementById("ai-analysis-status");
-    const result = document.getElementById("ai-analysis-result");
-    const button = document.getElementById("ai-analyze-button");
-
-    const fileId = Number(fileIdInput.value);
-
-    if (!Number.isInteger(fileId) || fileId <= 0) {
-        status.textContent = "Please enter a valid dataset ID.";
-        return;
-    }
-
-    if (typeof user === "undefined" || !user || !user.id) {
-        status.textContent = "Please log in before using AI analysis.";
-        return;
-    }
-
-    button.disabled = true;
-    status.textContent = "Analyzing dataset with AI. Please wait...";
-    result.textContent = "";
-
-    try {
-        const url =
-            `/api/files/${fileId}/ai-analysis` +
-            `?user_id=${encodeURIComponent(user.id)}`;
-
-        const response = await fetch(url, {
-            method: "GET",
-            headers: {
-                "Accept": "application/json"
-            },
-            credentials: "same-origin"
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.success) {
-            throw new Error(
-                data.message || `Request failed with status ${response.status}`
-            );
-        }
-
-        if (!data.ai_analysis) {
-            throw new Error("The AI response did not contain an analysis.");
-        }
-
-        result.textContent = data.ai_analysis;
-        status.textContent = "AI analysis completed successfully.";
-
-    } catch (error) {
-        console.error("AI analysis error:", error);
-
-        status.textContent =
-            error.message || "Unable to generate AI analysis.";
-
-    } finally {
-        button.disabled = false;
-    }
-}
-async function generateAIAnalysis() {
     const fileInput = document.getElementById("ai-file-id");
     const status = document.getElementById("ai-analysis-status");
     const result = document.getElementById("ai-analysis-result");
@@ -2197,7 +2184,7 @@ async function generateAIAnalysis() {
     const fileId = Number(fileInput.value);
 
     if (!Number.isInteger(fileId) || fileId < 1) {
-        status.textContent = "Please enter a valid dataset ID.";
+        status.textContent = "Please select a dataset.";
         return;
     }
 
@@ -2231,7 +2218,7 @@ async function generateAIAnalysis() {
         }
 
         result.textContent = data.ai_analysis || "No analysis was returned.";
-        status.textContent = "AI analysis completed successfully.";
+        status.textContent = data.analysis_source === "local_ai" ? "Local AI analysis completed." : "Statistical fallback completed; local AI was unavailable.";
 
     } catch (error) {
         console.error("AI analysis error:", error);

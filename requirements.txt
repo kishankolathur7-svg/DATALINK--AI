@@ -9,4 +9,5 @@ gunicorn
 openai>=1.66
 google-genai
 scikit-learn
+scipy
 pytest

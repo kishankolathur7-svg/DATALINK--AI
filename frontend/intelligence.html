@@ -24,6 +24,7 @@
         <a href="/dashboard.html">
             Back to dashboard
         </a>
+        <a id="repair-link" href="/repair.html">Intelligent repair</a>
     </header>
 
     <main>
@@ -55,6 +56,136 @@
         </section>
 
         <section id="results" hidden>
+
+            <section class="panel" aria-labelledby="structure-title">
+                <h2 id="structure-title">Structure dataset</h2>
+                <p>Rename, remove, reorder, or convert a column to numeric values. Conversion replaces invalid values with missing values. A separate dataset is created.</p>
+                <label for="structure-column">Column</label><select id="structure-column"></select>
+                <label for="structure-operation">Operation</label><select id="structure-operation"><option value="rename">Rename column</option><option value="drop">Remove column</option><option value="to_numeric">Convert to numeric</option><option value="reorder">Move column</option></select>
+                <label for="structure-name">New name for rename</label><input id="structure-name" maxlength="120">
+                <label for="structure-destination">Move to position</label><select id="structure-destination" disabled></select>
+                <button type="button" id="structure-create">Create structured dataset</button><p id="structure-status" role="status"></p>
+            </section>
+
+            <section class="panel" aria-labelledby="versions-title">
+                <h2 id="versions-title">Dataset versions</h2>
+                <p>Versions form a history of derived and cleaned datasets. Archived versions remain visible but cannot be opened until restored.</p>
+                <ul id="version-list"></ul><p id="version-status" role="status"></p>
+            </section>
+
+            <section class="panel" aria-labelledby="scatter-title">
+                <h2 id="scatter-title">Scatter plot</h2>
+                <p>Compare two numeric columns. Up to 1,000 finite pairs are shown using a reproducible sample.</p>
+                <label for="scatter-x">Horizontal axis</label><select id="scatter-x"></select>
+                <label for="scatter-y">Vertical axis</label><select id="scatter-y"></select>
+                <button id="scatter-show" type="button">Draw scatter plot</button>
+                <a id="scatter-download" download="scatter.svg" hidden>Download SVG</a>
+                <p id="scatter-status" role="status"></p>
+                <div class="scatter-wrapper" id="scatter-chart"></div>
+                <div class="table-wrapper"><table><caption>Scatter plot summary</caption><thead><tr><th scope="col">Axis</th><th scope="col">Minimum shown</th><th scope="col">Maximum shown</th></tr></thead><tbody id="scatter-summary"></tbody></table></div>
+            </section>
+
+            <section class="panel" aria-labelledby="clean-version-title">
+                <h2 id="clean-version-title">Create a cleaned version</h2>
+                <p>Cleaning creates a separate dataset with a recorded operation. The current dataset remains unchanged.</p>
+                <label for="clean-operation">Cleaning method</label>
+                <select id="clean-operation"><option value="duplicates">Remove duplicate rows</option><option value="empty_columns">Remove empty columns</option><option value="mean">Fill numeric missing values with the mean</option><option value="median">Fill numeric missing values with the median</option><option value="mode">Fill missing values with the mode</option><option value="drop_rows">Remove rows with missing values</option><option value="trim_whitespace">Trim text whitespace</option><option value="replace_missing_token">Convert selected text to missing</option><option value="clip_iqr">Clip numeric outliers to 1.5 IQR fences</option></select>
+                <div id="clean-token-controls" hidden><label for="clean-token-column">Text column</label><select id="clean-token-column"></select><label for="clean-token-value">Exact text to treat as missing</label><input id="clean-token-value" maxlength="120"></div>
+                <p>Outlier clipping changes values outside the fences; review whether those values are valid before using the result.</p>
+                <button id="clean-version" type="button">Create cleaned dataset</button>
+                <p id="clean-version-status" role="status"></p>
+            </section>
+
+            <section class="panel" aria-labelledby="drift-title">
+                <h2 id="drift-title">Compare dataset distributions</h2>
+                <p>The selected dataset is the reference. Numeric columns use the Kolmogorov–Smirnov statistic; categorical columns use total variation distance. Larger values indicate larger distribution changes, not necessarily a problem. At most 10,000 rows per dataset are sampled.</p>
+                <label for="drift-current">Comparison dataset</label><select id="drift-current"></select>
+                <button id="compare-drift" type="button">Compare</button>
+                <p id="drift-status" role="status"></p>
+                <div class="table-wrapper"><table><thead><tr><th>Column</th><th>Type</th><th>Distance</th><th>Reference missing</th><th>Comparison missing</th></tr></thead><tbody id="drift-table"></tbody></table></div>
+                <h3>Monitor future uploads</h3>
+                <p>Use the selected dataset as a baseline. Each future upload is compared synchronously; results are recorded here. A distance above the threshold or a schema change is flagged. Columns need at least 10 non-missing observations in each dataset; incomplete comparisons are marked inconclusive. This does not send notifications.</p>
+                <label for="monitor-threshold">Distance threshold (0 to 1)</label><input id="monitor-threshold" type="number" min="0" max="1" step="0.01" value="0.2">
+                <button id="monitor-enable" type="button">Use selected dataset as baseline</button>
+                <button id="monitor-disable" type="button">Disable monitoring</button>
+                <button id="monitor-refresh" type="button">Refresh monitoring results</button>
+                <p id="monitor-status" role="status"></p><ul id="monitor-events"></ul>
+            </section>
+
+            <section class="panel" aria-labelledby="feature-title">
+                <h2 id="feature-title">Create a derived feature</h2>
+                <p>This creates a new CSV dataset and keeps the original unchanged. Undefined results become missing values. Date components use UTC; weekdays run from Monday (0) to Sunday (6).</p>
+                <label for="feature-first">First column</label><select id="feature-first"></select>
+                <label for="feature-operation">Operation</label><select id="feature-operation">
+                    <option value="add">Add</option><option value="subtract">Subtract</option>
+                    <option value="multiply">Multiply</option><option value="divide">Divide</option><option value="log1p">log(1 + first)</option>
+                    <option value="year">Date: year</option><option value="month">Date: month</option><option value="day">Date: day</option><option value="weekday">Date: weekday</option>
+                </select>
+                <label for="feature-second">Second numeric column</label><select id="feature-second"></select>
+                <label for="feature-name">New column name</label><input id="feature-name" maxlength="120">
+                <button id="create-feature" type="button">Create derived dataset</button>
+                <p id="feature-status" role="status"></p><p id="feature-lineage"></p>
+            </section>
+
+            <section class="panel" aria-labelledby="automl-title">
+                <h2 id="automl-title">Model experiment</h2>
+                <p>Select a prediction target above and choose the task. Models are selected on validation data and evaluated on a separate test split. Review columns for identifiers and target leakage before relying on results.</p>
+                <label for="model-task">Task</label>
+                <select id="model-task"><option value="classification">Classification</option><option value="regression">Regression</option></select>
+                <label for="model-metric">Validation metric</label>
+                <select id="model-metric"><option value="accuracy">Accuracy</option><option value="f1_weighted">Weighted F1</option></select>
+                <label for="model-split">Data split</label>
+                <select id="model-split"><option value="automatic">Automatic random or grouped split</option><option value="chronological">Existing row order (oldest to newest)</option></select>
+                <label for="model-group">Entity/group column (optional)</label>
+                <select id="model-group"><option value="">No entity grouping</option></select>
+                <p>Select an entity column to keep its records together. It will be excluded from model inputs. Entity grouping cannot be combined with row-order splitting.</p>
+                <p>For a time-ordered split, sort the file from oldest to newest before uploading; the application does not inspect timestamps.</p>
+                <button id="run-model" type="button">Run experiment</button>
+                <button id="load-experiments" type="button">Show previous experiments</button>
+                <p id="model-status" role="status"></p>
+                <div id="model-result"></div>
+                <h3>Experiment history</h3>
+                <ul id="experiment-history"></ul>
+            </section>
+
+            <section class="panel" aria-labelledby="distribution-title">
+                <h2 id="distribution-title">Column distribution</h2>
+                <label for="distribution-column">Column</label>
+                <select id="distribution-column"></select>
+                <label for="distribution-bins">Histogram bins</label>
+                <select id="distribution-bins">
+                    <option value="5">5</option><option value="10" selected>10</option>
+                    <option value="20">20</option><option value="30">30</option>
+                </select>
+                <p id="distribution-status" role="status"></p>
+                <div id="distribution-chart" aria-hidden="true"></div>
+                <button id="distribution-export" type="button" disabled>Download distribution SVG</button>
+                <div class="table-wrapper"><table>
+                    <thead><tr><th>Range or category</th><th>Count</th></tr></thead>
+                    <tbody id="distribution-table"></tbody>
+                </table></div>
+                <div id="boxplot-panel" hidden>
+                    <h3>Box plot</h3>
+                    <p>Whiskers reach the most extreme observations within 1.5 times the interquartile range. Outliers are counted but not individually plotted.</p>
+                    <div class="scatter-wrapper" id="boxplot-chart"></div>
+                    <button id="boxplot-export" type="button">Download box plot SVG</button>
+                    <div class="table-wrapper"><table><caption>Box plot values</caption><thead><tr><th scope="col">Measure</th><th scope="col">Value</th></tr></thead><tbody id="boxplot-summary"></tbody></table></div>
+                </div>
+            </section>
+
+            <section aria-labelledby="explore-title">
+                <h2 id="explore-title">Descriptive statistics</h2>
+                <h3>Automated observations</h3><ul id="exploration-findings"></ul>
+                <a id="statistics-download" download>Download statistics as CSV</a>
+                <a id="report-download" download>Download HTML report</a>
+                <p>Statistics use the full dataset. Variance and standard deviation use a sample denominator.</p>
+                <div style="overflow-x:auto">
+                    <table>
+                        <thead><tr><th>Column</th><th>Type</th><th>Missing</th><th>Distinct</th><th>Mean</th><th>Median</th><th>Standard deviation</th><th>Range</th></tr></thead>
+                        <tbody id="exploration"></tbody>
+                    </table>
+                </div>
+            </section>
 
             <div class="metrics">
 
