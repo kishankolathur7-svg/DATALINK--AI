@@ -1,4 +1,1 @@
-Flask
-gunicorn
-pandas
-openpyxl
+-r ../requirements.txt

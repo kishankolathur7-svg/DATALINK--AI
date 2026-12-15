@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 
@@ -158,6 +159,63 @@ def clean_empty_columns(dataframe):
             ]
         }
     }
+
+
+def trim_text_whitespace(dataframe):
+    cleaned = dataframe.copy(deep=True)
+    changed = 0
+    for position in range(cleaned.shape[1]):
+        series = cleaned.iloc[:, position]
+        if not (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)):
+            continue
+        trimmed = series.map(lambda value: value.strip() if isinstance(value, str) else value)
+        changed += int((series.notna() & (series != trimmed)).sum())
+        cleaned.isetitem(position, trimmed)
+    return {"dataframe": cleaned, "summary": {"method": "trim_whitespace", "changed_cells": changed}}
+
+
+def replace_missing_token(dataframe, position, token):
+    """Convert an explicitly chosen literal text value to missing in one column."""
+    if type(position) is not int or not 0 <= position < dataframe.shape[1]:
+        raise ValueError("Invalid column")
+    if not isinstance(token, str) or not token or len(token) > 120:
+        raise ValueError("Missing-value text must contain 1 to 120 characters")
+    cleaned = dataframe.copy(deep=True)
+    series = cleaned.iloc[:, position]
+    if not (pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series)):
+        raise ValueError("Choose a text column")
+    matches = series.map(lambda value: isinstance(value, str) and value == token)
+    changed = int(matches.sum())
+    cleaned.isetitem(position, series.mask(matches))
+    return {"dataframe": cleaned, "summary": {"method": "replace_missing_token",
+            "column": str(dataframe.columns[position]), "position": position,
+            "token": token, "changed_cells": changed}}
+
+
+def clip_iqr_outliers(dataframe):
+    cleaned = dataframe.copy(deep=True)
+    columns = []
+    for position in range(cleaned.shape[1]):
+        series = cleaned.iloc[:, position]
+        if not pd.api.types.is_numeric_dtype(series) or pd.api.types.is_bool_dtype(series):
+            continue
+        numeric = pd.to_numeric(series, errors="coerce").astype(float)
+        finite = numeric.notna() & np.isfinite(numeric)
+        values = numeric[finite]
+        if values.empty:
+            continue
+        q1, q3 = values.quantile(.25), values.quantile(.75)
+        spread = q3 - q1
+        lower, upper = q1 - 1.5 * spread, q3 + 1.5 * spread
+        if not np.isfinite(lower) or not np.isfinite(upper):
+            continue
+        clipped = numeric.clip(lower=lower, upper=upper).where(finite, numeric)
+        changed = int((finite & (numeric != clipped)).sum())
+        cleaned.isetitem(position, clipped)
+        columns.append({"name": str(cleaned.columns[position]), "position": position,
+                        "lower": float(lower), "upper": float(upper), "changed_cells": changed})
+    return {"dataframe": cleaned, "summary": {"method": "clip_iqr", "columns": columns,
+            "changed_cells": sum(item["changed_cells"] for item in columns)}}
 
 
 def save_cleaned_dataset(

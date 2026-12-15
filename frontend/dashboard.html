@@ -177,20 +177,20 @@
 
                         <article class="metric-card">
                             <div class="metric-top">
-                                <span class="metric-label">Total analyses</span>
+                                <span class="metric-label">Model experiments</span>
                                 <span class="metric-icon purple-icon" aria-hidden="true">⌁</span>
                             </div>
                             <div class="metric-value" id="totalAnalyses">0</div>
-                            <p class="metric-description">Analysis runs recorded</p>
+                            <p class="metric-description">Experiments recorded</p>
                         </article>
 
                         <article class="metric-card">
                             <div class="metric-top">
-                                <span class="metric-label">Data processed</span>
+                                <span class="metric-label">Dataset storage</span>
                                 <span class="metric-icon green-icon" aria-hidden="true">↗</span>
                             </div>
                             <div class="metric-value" id="dataProcessed">0</div>
-                            <p class="metric-description">Files processed in your workspace</p>
+                            <p class="metric-description">Active dataset file size</p>
                         </article>
                     </div>
 
@@ -267,7 +267,7 @@
                                     <span class="quick-arrow" aria-hidden="true">↗</span>
                                 </a>
 
-                                <a class="quick-action" href="#analysis" data-section="analysis">
+                                <a class="quick-action" href="/intelligence.html">
                                     <span class="quick-action-icon purple-icon" aria-hidden="true">⌁</span>
                                     <span class="quick-action-copy">
                                         <strong>Analyze data</strong>
@@ -338,6 +338,13 @@
                         </div>
                     </section>
 
+                    <section class="panel" aria-labelledby="archive-title">
+                        <h2 id="archive-title">Archived datasets</h2>
+                        <p>Archived datasets are hidden from analysis and can be restored. Original files remain on disk.</p>
+                        <button type="button" onclick="loadArchivedFiles()">Refresh archive</button>
+                        <ul id="archivedFiles" aria-live="polite"></ul>
+                    </section>
+
                     <!-- Recent activity -->
                     <section class="panel activity-panel" id="activity">
                         <div class="panel-header">
@@ -368,6 +375,7 @@
                             <span class="section-kicker">DATA INTELLIGENCE</span>
                             <h2>Data analysis</h2>
                             <p>Choose a dataset from My datasets to begin analysis using the features available in your application.</p>
+                            <a href="/intelligence.html">Open dataset intelligence</a>
                         </div>
                     </section>
 
@@ -383,14 +391,8 @@
                         </div>
 
                         <div class="ai-analysis-controls">
-                            <label for="ai-file-id">Dataset ID</label>
-                            <input
-                                id="ai-file-id"
-                                type="number"
-                                min="1"
-                                step="1"
-                                placeholder="Enter uploaded dataset ID"
-                            >
+                            <label for="ai-file-id">Dataset</label>
+                            <select id="ai-file-id"><option value="">Select a dataset</option></select>
                             <button
                                 class="primary-button"
                                 type="button"
