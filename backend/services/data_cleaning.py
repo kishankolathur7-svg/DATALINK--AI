@@ -1,94 +1,55 @@
-import os
+from pathlib import Path
+
 import pandas as pd
 
-
-# ==========================================
-# MISSING VALUE CLEANING
-# ==========================================
 
 def clean_missing_values(
     dataframe,
     strategy,
     custom_value=None
 ):
-    """
-    Handle missing values without modifying
-    the original dataframe.
 
-    Supported strategies:
-    - mean
-    - median
-    - mode
-    - custom
-    - drop_rows
-    """
+    cleaned = dataframe.copy(deep=True)
 
-    cleaned_dataframe = dataframe.copy()
-
-    original_rows = len(cleaned_dataframe)
+    original_rows = len(cleaned)
 
     original_missing = int(
-        cleaned_dataframe.isna()
-        .sum()
-        .sum()
+        cleaned.isna().sum().sum()
     )
 
-    if strategy == "mean":
+    if strategy in ("mean", "median"):
 
-        numeric_columns = (
-            cleaned_dataframe
-            .select_dtypes(include="number")
-            .columns
-        )
+        numeric_columns = cleaned.select_dtypes(
+            include="number"
+        ).columns
 
         for column in numeric_columns:
 
-            value = cleaned_dataframe[
-                column
-            ].mean()
+            series = cleaned[column]
+
+            value = (
+                series.mean()
+                if strategy == "mean"
+                else series.median()
+            )
 
             if pd.notna(value):
 
-                cleaned_dataframe[column] = (
-                    cleaned_dataframe[column]
-                    .fillna(value)
-                )
+                if pd.api.types.is_integer_dtype(series.dtype):
+                    series = series.astype(float)
 
-    elif strategy == "median":
-
-        numeric_columns = (
-            cleaned_dataframe
-            .select_dtypes(include="number")
-            .columns
-        )
-
-        for column in numeric_columns:
-
-            value = cleaned_dataframe[
-                column
-            ].median()
-
-            if pd.notna(value):
-
-                cleaned_dataframe[column] = (
-                    cleaned_dataframe[column]
-                    .fillna(value)
-                )
+                cleaned[column] = series.fillna(value)
 
     elif strategy == "mode":
 
-        for column in cleaned_dataframe.columns:
+        for column in cleaned.columns:
 
-            mode_values = (
-                cleaned_dataframe[column]
-                .mode(dropna=True)
-            )
+            modes = cleaned[column].mode(dropna=True)
 
-            if not mode_values.empty:
+            if not modes.empty:
 
-                cleaned_dataframe[column] = (
-                    cleaned_dataframe[column]
-                    .fillna(mode_values.iloc[0])
+                cleaned[column] = cleaned[column].fillna(
+                    modes.iloc[0]
                 )
 
     elif strategy == "custom":
@@ -99,18 +60,11 @@ def clean_missing_values(
                 "Custom value is required"
             )
 
-        cleaned_dataframe = (
-            cleaned_dataframe
-            .fillna(custom_value)
-        )
+        cleaned = cleaned.fillna(custom_value)
 
     elif strategy == "drop_rows":
 
-        cleaned_dataframe = (
-            cleaned_dataframe
-            .dropna()
-            .reset_index(drop=True)
-        )
+        cleaned = cleaned.dropna().reset_index(drop=True)
 
     else:
 
@@ -118,188 +72,93 @@ def clean_missing_values(
             "Invalid missing-value strategy"
         )
 
-    final_rows = len(
-        cleaned_dataframe
-    )
+    final_rows = len(cleaned)
 
     final_missing = int(
-        cleaned_dataframe.isna()
-        .sum()
-        .sum()
+        cleaned.isna().sum().sum()
     )
 
     return {
-        "dataframe": cleaned_dataframe,
-
+        "dataframe": cleaned,
         "summary": {
             "strategy": strategy,
             "original_rows": original_rows,
             "final_rows": final_rows,
-            "removed_rows": (
-                original_rows - final_rows
-            ),
+            "removed_rows": original_rows - final_rows,
             "original_missing": original_missing,
             "remaining_missing": final_missing,
-            "fixed_missing": (
-                original_missing - final_missing
-            )
+            "fixed_missing": original_missing - final_missing
         }
     }
 
-
-# ==========================================
-# DUPLICATE CLEANING
-# ==========================================
 
 def clean_duplicate_rows(dataframe):
-    """
-    Remove duplicate rows from a copy
-    of the original dataframe.
 
-    The first occurrence of a row is kept.
-    """
-
-    cleaned_dataframe = dataframe.copy()
-
-    original_rows = len(
-        cleaned_dataframe
-    )
-
-    duplicate_rows = int(
-        cleaned_dataframe
-        .duplicated()
-        .sum()
-    )
-
-    cleaned_dataframe = (
-        cleaned_dataframe
-        .drop_duplicates(
-            keep="first"
-        )
-        .reset_index(drop=True)
-    )
-
-    final_rows = len(
-        cleaned_dataframe
-    )
+    cleaned = dataframe.drop_duplicates(
+        keep="first"
+    ).reset_index(drop=True).copy()
 
     return {
-        "dataframe": cleaned_dataframe,
-
+        "dataframe": cleaned,
         "summary": {
-            "original_rows": original_rows,
-            "final_rows": final_rows,
+            "original_rows": len(dataframe),
+            "final_rows": len(cleaned),
             "duplicates_removed": (
-                duplicate_rows
+                len(dataframe) - len(cleaned)
             )
         }
     }
 
 
-# ==========================================
-# EMPTY COLUMN CLEANING
-# ==========================================
-
 def find_empty_columns(dataframe):
-    """
-    Find columns where every value is missing.
 
-    A column is considered empty when 100%
-    of its values are NaN/None/NaT.
-    """
+    result = []
 
-    empty_columns = []
+    total_rows = len(dataframe)
 
-    total_rows = len(
-        dataframe
-    )
+    for index, column in enumerate(dataframe.columns):
 
-    for column in dataframe.columns:
-
-        missing_count = int(
-            dataframe[column]
-            .isna()
-            .sum()
+        missing = int(
+            dataframe.iloc[:, index].isna().sum()
         )
 
-        if total_rows == 0:
+        if missing == total_rows:
 
-            is_empty = True
-
-        else:
-
-            is_empty = (
-                missing_count == total_rows
-            )
-
-        if is_empty:
-
-            empty_columns.append({
+            result.append({
                 "name": str(column),
-                "missing": missing_count,
+                "missing": missing,
                 "percentage": 100.0
             })
 
-    return empty_columns
+    return result
 
 
 def clean_empty_columns(dataframe):
-    """
-    Remove columns where all values are missing.
 
-    The original dataframe is never modified.
-    """
+    empty_mask = dataframe.isna().all(axis=0)
 
-    cleaned_dataframe = dataframe.copy()
+    removed_columns = dataframe.columns[
+        empty_mask.to_numpy()
+    ].tolist()
 
-    original_columns = len(
-        cleaned_dataframe.columns
-    )
-
-    empty_columns = find_empty_columns(
-        cleaned_dataframe
-    )
-
-    columns_to_remove = [
-        item["name"]
-        for item in empty_columns
-    ]
-
-    if columns_to_remove:
-
-        cleaned_dataframe = (
-            cleaned_dataframe
-            .drop(
-                columns=columns_to_remove
-            )
-        )
-
-    final_columns = len(
-        cleaned_dataframe.columns
-    )
+    cleaned = dataframe.iloc[
+        :, ~empty_mask.to_numpy()
+    ].copy()
 
     return {
-        "dataframe": cleaned_dataframe,
-
+        "dataframe": cleaned,
         "summary": {
-            "original_columns": original_columns,
-            "final_columns": final_columns,
-            "empty_columns_found": len(
-                empty_columns
-            ),
-            "columns_removed": len(
-                columns_to_remove
-            ),
-            "removed_column_names": (
-                columns_to_remove
-            )
+            "original_columns": len(dataframe.columns),
+            "final_columns": len(cleaned.columns),
+            "empty_columns_found": len(removed_columns),
+            "columns_removed": len(removed_columns),
+            "removed_column_names": [
+                str(column)
+                for column in removed_columns
+            ]
         }
     }
 
-
-# ==========================================
-# SAVE CLEANED DATASET
-# ==========================================
 
 def save_cleaned_dataset(
     dataframe,
@@ -307,54 +166,48 @@ def save_cleaned_dataset(
     output_folder,
     suffix="cleaned"
 ):
-    """
-    Save a cleaned dataset as a new CSV file.
 
-    The original uploaded file is never
-    overwritten.
-    """
+    output_folder = Path(output_folder)
 
-    os.makedirs(
-        output_folder,
+    output_folder.mkdir(
+        parents=True,
         exist_ok=True
     )
 
-    base_name = os.path.splitext(
-        original_name
-    )[0]
+    base_name = Path(original_name).stem
 
-    cleaned_name = (
-        f"{base_name}_{suffix}.csv"
-    )
+    counter = 0
 
-    output_path = os.path.join(
-        output_folder,
-        cleaned_name
-    )
+    while True:
 
-    counter = 1
-
-    while os.path.exists(
-        output_path
-    ):
-
-        cleaned_name = (
-            f"{base_name}_{suffix}_{counter}.csv"
+        filename = (
+            f"{base_name}_{suffix}.csv"
+            if counter == 0
+            else f"{base_name}_{suffix}_{counter}.csv"
         )
 
-        output_path = os.path.join(
-            output_folder,
-            cleaned_name
-        )
+        output_path = output_folder / filename
 
-        counter += 1
+        try:
 
-    dataframe.to_csv(
-        output_path,
-        index=False
-    )
+            with output_path.open(
+                "x",
+                encoding="utf-8",
+                newline=""
+            ) as file:
+
+                dataframe.to_csv(
+                    file,
+                    index=False
+                )
+
+            break
+
+        except FileExistsError:
+
+            counter += 1
 
     return {
-        "filename": cleaned_name,
-        "path": output_path
+        "filename": filename,
+        "path": str(output_path)
     }

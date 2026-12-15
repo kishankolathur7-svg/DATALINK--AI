@@ -1,0 +1,153 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0c1220;
+    color: #e2e8f0;
+    font-family: Inter, Arial, sans-serif;
+}
+
+header {
+    padding: 20px 6%;
+    background: #111827;
+    border-bottom: 1px solid #253044;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+header h1,
+header p {
+    margin: 0 0 6px;
+}
+
+header p {
+    color: #94a3b8;
+}
+
+a {
+    color: #7dd3fc;
+    text-decoration: none;
+}
+
+main {
+    width: min(1200px, 92%);
+    margin: 30px auto;
+}
+
+.controls,
+.panel,
+.metrics article {
+    background: #151e2e;
+    border: 1px solid #283449;
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.controls {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+select,
+button {
+    padding: 13px;
+    border-radius: 8px;
+    font-size: 15px;
+}
+
+select {
+    width: 100%;
+    color: #e2e8f0;
+    background: #0d1626;
+    border: 1px solid #334155;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#status {
+    color: #93c5fd;
+    margin: 0;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+}
+
+.metrics p {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
+.metrics h2 {
+    color: #67e8f9;
+    font-size: 32px;
+}
+
+.panel {
+    margin-top: 20px;
+}
+
+.panel h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th,
+td {
+    padding: 15px;
+    text-align: left;
+    border-bottom: 1px solid #293548;
+}
+
+th {
+    color: #93c5fd;
+    font-size: 14px;
+}
+
+li {
+    line-height: 1.7;
+    margin-bottom: 10px;
+}
+
+@media (max-width: 850px) {
+    .metrics {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .metrics {
+        grid-template-columns: 1fr;
+    }
+
+    header {
+        flex-wrap: wrap;
+    }
+}
